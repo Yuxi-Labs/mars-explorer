@@ -1,0 +1,156 @@
+I want to create an application called Mars Explorer that enables the user to interact with a robotic explorer that has been sent to Mars to live there, explore it and send data back down to us on Earth. The user is a space scientist who works for NASA and is sitting at a terminal where he or she can view the explorer's activities, see data that has been gathered, see detailed information about the explorer and its health and can send commands to the robot such as to instruct it to move to a certain location or to ultimately do things like put it to sleep, restart it, check data it has gathered such as photos and other things or completely shut it down.
+
+---
+
+# Mars Explorer — Design Overview
+
+## 1. Introduction
+
+**Mars Explorer** is a web-based mission-control application that allows a user to interact with a virtual robotic explorer operating on Mars.
+The system emulates the experience of a NASA-style control center: the user monitors the explorer’s status, views live telemetry and data streams, issues commands (move, capture photo, sleep, reboot, etc.), and receives visual and auditory feedback.
+
+While the world and explorer are simulated, the simulation is enriched with **real Martian data** — weather, imagery, and terrain information drawn from public NASA and ESA sources — giving the illusion of a live mission grounded in actual planetary science.
+
+---
+
+## 2. Goals
+
+* **Mission-control immersion** — recreate the feeling of commanding a real rover with dashboards, maps, telemetry, and audio/visual alerts.
+* **Scientific authenticity** — incorporate genuine Mars data (elevation, imagery, weather) to make the simulation credible.
+* **Educational value** — demonstrate how autonomous planetary missions work and provide a platform for interactive learning or research.
+* **Scalable architecture** — keep front-end and back-end logically independent so they can evolve or scale separately.
+* **Accessible deployment** — containerized setup for quick installation on any host.
+
+---
+
+## 3. Core Components
+
+### 3.1 Frontend — Mission Control Dashboard
+
+* **Framework:** Next.js (React + TypeScript + Tailwind CSS)
+* **Responsibilities:**
+
+  * Display explorer telemetry, system health, location, and environmental data
+  * Provide a real-time command terminal with autocomplete and history
+  * Render images and media transmitted from the explorer
+  * Play contextual sound effects (alerts, transmissions, camera shutters, etc.)
+  * Manage WebSocket connection to backend for live updates
+* **UI Concept:**
+  Dark, minimal “control-room” aesthetic with panels for status, data, media, and a console.
+  Responsive layout supports both desktop and mobile (“chat-style” terminal view).
+
+### 3.2 Backend — Explorer Engine
+
+* **Language:** Rust
+* **Frameworks:** Axum (HTTP/WebSocket), Tokio (async runtime), SQLx (database)
+* **Responsibilities:**
+
+  * Maintain explorer state (position, energy, sensors, time)
+  * Process commands from frontend and generate results/events
+  * Fuse real Mars data (NASA APIs, cached datasets) into the simulation
+  * Generate and broadcast telemetry messages
+  * Persist data (telemetry logs, command history, media metadata) to database
+  * Emit structured events (`battery_low`, `photo_captured`, etc.) for frontend to interpret
+
+### 3.3 Database
+
+* **Engine:** PostgreSQL (optionally TimescaleDB extension for time-series telemetry)
+* **Used for:**
+
+  * Telemetry snapshots
+  * Command logs and execution results
+  * Media metadata and mission records
+
+---
+
+## 4. Technical Stack
+
+| Layer                | Technology                                        | Purpose                                |
+| -------------------- | ------------------------------------------------- | -------------------------------------- |
+| **Frontend**         | Next.js 15 / React 19 / Tailwind CSS              | Mission-control UI                     |
+| **Backend (Engine)** | Rust 1.82 + Axum / Tokio / SQLx                   | Simulation, telemetry, commands        |
+| **Database**         | PostgreSQL 16                                     | Persistent data storage                |
+| **Realtime**         | WebSocket (JSON messages)                         | Live telemetry + command responses     |
+| **Containerization** | Docker + Docker Compose                           | Run frontend, backend, and DB together |
+| **Data Sources**     | NASA APIs (Mars Weather, Rover Photos, MOLA maps) | Authentic Martian context              |
+| **Audio**            | Howler.js / Web Audio API                         | UI and event sound effects             |
+
+---
+
+## 5. Project Setup
+
+### 5.1 Directory Structure
+
+```
+mars-explorer/
+├── frontend/           # Next.js web app
+│   ├── app/
+│   ├── components/
+│   └── package.json
+│
+├── backend/            # Rust engine and DB logic
+│   ├── src/
+│   ├── Cargo.toml
+│   └── db/
+│       └── migrations/
+│
+├── docker-compose.yml  # Orchestration for all services
+└── README.md
+```
+
+### 5.2 Docker Orchestration
+
+`docker-compose.yml` defines three services:
+
+* **frontend** → Node 22, serves on port 3000
+* **backend** → Rust engine, serves API on port 8080
+* **db** → PostgreSQL 16
+
+Running the whole stack:
+
+```bash
+docker compose up --build -d
+```
+
+---
+
+## 6. Data Flow
+
+```
+[User @ Web Browser]
+        ↓  WebSocket / REST
+[Next.js Frontend]  ←→  [Rust Engine]  ←→  [PostgreSQL]
+        ↑                    ↓
+        │                (optional NASA data)
+        └────────────── Telemetry & Events
+```
+
+---
+
+## 7. Audio & Feedback Design
+
+* Visual and sound cues for major events:
+
+  * Battery low → warning tone + red indicator
+  * Command acknowledged → confirmation beep
+  * Photo captured → camera shutter sound
+  * Signal lost → static burst
+  * System boot → ambient startup hum
+
+These cues enhance presence and operational realism.
+
+---
+
+## 8. Future Extensions
+
+* Multiple explorers / mission coordination
+* AI-driven autonomous behavior
+* VR/AR control-room interface
+* Integration with real-time NASA feeds or educational datasets
+* User-defined missions and scripting interface
+
+---
+
+**In summary:**
+*Mars Explorer* is a self-contained, data-driven web application that simulates the control and operation of a robotic explorer on Mars.
+It blends accurate scientific data, modern web technologies, and immersive audiovisual design to create a believable, educational, and engaging mission-control experience.

@@ -1,0 +1,36 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+
+# Cargo
+Cargo.lock
+.cargo/
+
+# IDEs
+*.iml
+.idea/
+.vscode/
+.fleet/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Flycheck (emacs)
+flycheck*/
+
+# Debug symbols
+*.dSYM/
+*.dwarf
+
+# Testing
+*.profraw
+*.gcda
+*.gcno
+
+# Benchmarking
+criterion/
+
+# Documentation build
+target/doc/

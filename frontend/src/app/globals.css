@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/* Import compiled custom SCSS styles */
+@import "../styles/custom.css";
+
+@layer base {
+  :root {
+    /* Mars Explorer Dark Mode - High Contrast */
+    --background: #0a0a0a;
+    --foreground: #ffffff;
+    --accent-mars: #ff4500;
+    --accent-cyan: #00d4ff;
+    --accent-success: #00ff88;
+    --accent-warning: #ffaa00;
+    --accent-danger: #ff0055;
+    
+    /* Mission control theme colors */
+    --color-bg-primary: #0a0a0a;
+    --color-bg-secondary: #121212;
+    --color-bg-tertiary: #1a1a1a;
+    --color-border: #2a2a2a;
+    --color-nominal: #00ff88;
+    --color-warning: #ffaa00;
+    --color-critical: #ff0055;
+    --color-cyan: #00d4ff;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes bounce {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* High contrast selection */
+  ::selection {
+    background: var(--accent-cyan);
+    color: var(--background);
+  }
+
+  /* Remove default focus outline, use custom */
+  *:focus {
+    outline: none;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Custom utility classes */
+  .animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  .animate-slide-in-right {
+    animation: slide-in-right 0.3s ease-out;
+  }
+
+  .animate-bounce {
+    animation: bounce 1s ease-in-out infinite;
+  }
+
+  .bg-bg-primary {
+    background-color: #0a0a0a;
+  }
+
+  .bg-bg-secondary {
+    background-color: #121212;
+  }
+
+  .bg-bg-tertiary {
+    background-color: #1a1a1a;
+  }
+
+  .border-border {
+    border-color: #2a2a2a;
+  }
+
+  .text-nominal {
+    color: #00ff88;
+  }
+
+  .text-warning {
+    color: #ffaa00;
+  }
+
+  .text-critical {
+    color: #ff0055;
+  }
+
+  .bg-nominal {
+    background-color: #00ff88;
+  }
+
+  .bg-warning {
+    background-color: #ffaa00;
+  }
+
+  .bg-critical {
+    background-color: #ff0055;
+  }
+}

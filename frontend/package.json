@@ -1,0 +1,35 @@
+{
+  "name": "frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"next dev\" \"npm run scss:watch\"",
+    "build": "npm run scss:build && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "scss:build": "sass src/styles/custom.scss src/styles/custom.css --style compressed",
+    "scss:watch": "sass src/styles/custom.scss src/styles/custom.css --watch --style compressed"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-web-links": "^0.11.0",
+    "@xterm/xterm": "^5.5.0",
+    "next": "16.0.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "xterm": "^5.3.0"
+  },
+  "devDependencies": {
+    "@heroicons/react": "^2.2.0",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "concurrently": "^9.2.1",
+    "eslint": "^9",
+    "eslint-config-next": "16.0.1",
+    "sass": "^1.93.3",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

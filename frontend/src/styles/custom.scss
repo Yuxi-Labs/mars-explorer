@@ -1,0 +1,395 @@
+// Mars Explorer - Custom SCSS Variables and Overrides
+// This file compiles to CSS for custom styles beyond Tailwind
+
+// =========================================
+// COLOR PALETTE - Dark Mode High Contrast
+// =========================================
+
+// Primary Mission Control Colors
+$color-bg-primary: #0a0a0a;        // Deep black background
+$color-bg-secondary: #111111;      // Slightly lighter panels
+$color-bg-tertiary: #1a1a1a;       // Elevated surfaces
+
+// Accent Colors
+$color-accent-primary: #ff4500;    // Mars orange
+$color-accent-secondary: #00d4ff;  // Cyan for active elements
+$color-accent-success: #00ff88;    // Green for success/nominal
+$color-accent-warning: #ffaa00;    // Amber for warnings
+$color-accent-danger: #ff0055;     // Red for critical alerts
+
+// Text Colors - High Contrast
+$color-text-primary: #ffffff;      // Pure white
+$color-text-secondary: #e0e0e0;    // Light gray
+$color-text-tertiary: #a0a0a0;     // Medium gray
+$color-text-muted: #666666;        // Muted gray
+
+// UI Elements
+$color-border: #333333;            // Borders and dividers
+$color-border-focus: #00d4ff;      // Focused elements
+$color-border-active: #ff4500;     // Active elements
+
+// Terminal Specific
+$color-terminal-bg: #000000;       // Pure black terminal
+$color-terminal-text: #00ff00;     // Classic green terminal text
+$color-terminal-prompt: #00d4ff;   // Cyan prompt
+$color-terminal-error: #ff0055;    // Red errors
+$color-terminal-success: #00ff88;  // Green success
+
+// =========================================
+// TYPOGRAPHY
+// =========================================
+
+$font-primary: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+$font-terminal: 'Courier New', Courier, monospace;
+
+$font-size-xs: 0.75rem;     // 12px
+$font-size-sm: 0.875rem;    // 14px
+$font-size-base: 1rem;      // 16px
+$font-size-lg: 1.125rem;    // 18px
+$font-size-xl: 1.25rem;     // 20px
+$font-size-2xl: 1.5rem;     // 24px
+
+// =========================================
+// SPACING
+// =========================================
+
+$spacing-unit: 0.25rem; // 4px base unit
+
+// =========================================
+// BREAKPOINTS (Mobile First)
+// =========================================
+
+$breakpoint-sm: 640px;   // Small tablets
+$breakpoint-md: 768px;   // Tablets
+$breakpoint-lg: 1024px;  // Laptops
+$breakpoint-xl: 1280px;  // Desktops
+$breakpoint-2xl: 1536px; // Large desktops
+
+// =========================================
+// MIXINS
+// =========================================
+
+// Responsive breakpoint mixin
+@mixin respond-above($breakpoint) {
+  @media (min-width: $breakpoint) {
+    @content;
+  }
+}
+
+// High contrast focus state
+@mixin focus-visible {
+  &:focus-visible {
+    outline: 2px solid $color-border-focus;
+    outline-offset: 2px;
+  }
+}
+
+// Panel/Card styling
+@mixin panel {
+  background-color: $color-bg-secondary;
+  border: 1px solid $color-border;
+  border-radius: 0.25rem;
+}
+
+// Glowing effect for active elements
+@mixin glow($color) {
+  box-shadow: 0 0 10px rgba($color, 0.5);
+}
+
+// =========================================
+// CUSTOM COMPONENT STYLES
+// =========================================
+
+// Terminal Component
+.terminal {
+  background-color: $color-terminal-bg;
+  color: $color-terminal-text;
+  font-family: $font-terminal;
+  padding: 1rem;
+  border-radius: 0.25rem;
+  border: 1px solid $color-border;
+  overflow-y: auto;
+  min-height: 200px;
+
+  &__prompt {
+    color: $color-terminal-prompt;
+    
+    &::before {
+      content: '> ';
+    }
+  }
+
+  &__input {
+    background: transparent;
+    border: none;
+    color: $color-terminal-text;
+    font-family: inherit;
+    outline: none;
+    width: 100%;
+    caret-color: $color-terminal-text;
+
+    &::placeholder {
+      color: $color-text-muted;
+    }
+  }
+
+  &__output {
+    margin-bottom: 0.5rem;
+    
+    &--error {
+      color: $color-terminal-error;
+    }
+    
+    &--success {
+      color: $color-terminal-success;
+    }
+    
+    &--system {
+      color: $color-accent-secondary;
+    }
+  }
+
+  &__history {
+    font-size: $font-size-sm;
+    line-height: 1.5;
+  }
+}
+
+// Status Card
+.status-card {
+  @include panel;
+  padding: 1rem;
+  
+  &__label {
+    color: $color-text-tertiary;
+    font-size: $font-size-xs;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.25rem;
+  }
+  
+  &__value {
+    color: $color-text-primary;
+    font-size: $font-size-xl;
+    font-weight: 600;
+  }
+  
+  &__indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 0.5rem;
+    
+    &--nominal {
+      background-color: $color-accent-success;
+      @include glow($color-accent-success);
+    }
+    
+    &--warning {
+      background-color: $color-accent-warning;
+      @include glow($color-accent-warning);
+    }
+    
+    &--critical {
+      background-color: $color-accent-danger;
+      @include glow($color-accent-danger);
+    }
+  }
+}
+
+// Telemetry Stream
+.telemetry {
+  @include panel;
+  padding: 1rem;
+  overflow-y: auto;
+  max-height: 400px;
+  font-family: $font-primary;
+  font-size: $font-size-sm;
+  
+  &__message {
+    padding: 0.5rem;
+    border-left: 2px solid transparent;
+    margin-bottom: 0.25rem;
+    
+    &--info {
+      border-left-color: $color-accent-secondary;
+    }
+    
+    &--warning {
+      border-left-color: $color-accent-warning;
+      background-color: rgba($color-accent-warning, 0.1);
+    }
+    
+    &--critical {
+      border-left-color: $color-accent-danger;
+      background-color: rgba($color-accent-danger, 0.1);
+    }
+  }
+  
+  &__timestamp {
+    color: $color-text-tertiary;
+    font-size: $font-size-xs;
+    margin-right: 0.5rem;
+  }
+  
+  &__content {
+    color: $color-text-primary;
+  }
+}
+
+// Command Queue
+.command-queue {
+  @include panel;
+  padding: 1rem;
+  
+  &__item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    border-bottom: 1px solid $color-border;
+    
+    &:last-child {
+      border-bottom: none;
+    }
+    
+    &--executing {
+      background-color: rgba($color-accent-secondary, 0.1);
+      border-left: 3px solid $color-accent-secondary;
+    }
+    
+    &--pending {
+      opacity: 0.7;
+    }
+  }
+  
+  &__command {
+    color: $color-text-primary;
+    font-family: $font-terminal;
+  }
+  
+  &__status {
+    margin-left: auto;
+    font-size: $font-size-xs;
+    text-transform: uppercase;
+  }
+}
+
+// Mission Control Header
+.mission-header {
+  background-color: $color-bg-primary;
+  border-bottom: 2px solid $color-accent-primary;
+  padding: 1rem 1.5rem;
+  
+  &__title {
+    color: $color-text-primary;
+    font-size: $font-size-2xl;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  
+  &__subtitle {
+    color: $color-text-tertiary;
+    font-size: $font-size-sm;
+  }
+}
+
+// Scrollbar Styling (Webkit)
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: $color-bg-primary;
+}
+
+::-webkit-scrollbar-thumb {
+  background: $color-border;
+  border-radius: 4px;
+  
+  &:hover {
+    background: #444444; // Slightly lighter than $color-border (#333333)
+  }
+}
+
+// =========================================
+// ANIMATIONS
+// =========================================
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 50%, 100% {
+    opacity: 1;
+  }
+  25%, 75% {
+    opacity: 0;
+  }
+}
+
+.cursor-blink {
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in 0.3s ease-out;
+}
+
+// =========================================
+// UTILITY CLASSES
+// =========================================
+
+.text-mars {
+  color: $color-accent-primary;
+}
+
+.text-cyan {
+  color: $color-accent-secondary;
+}
+
+.text-nominal {
+  color: $color-accent-success;
+}
+
+.text-warning {
+  color: $color-accent-warning;
+}
+
+.text-critical {
+  color: $color-accent-danger;
+}
+
+.border-mars {
+  border-color: $color-accent-primary;
+}
+
+.bg-panel {
+  background-color: $color-bg-secondary;
+}
+
+.bg-elevated {
+  background-color: $color-bg-tertiary;
+}

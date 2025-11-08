@@ -1,0 +1,25 @@
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Documentation
+README.md
+_docs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.*

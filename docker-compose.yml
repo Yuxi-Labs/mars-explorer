@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  # PostgreSQL with TimescaleDB for telemetry data
+  db:
+    image: timescale/timescaledb:latest-pg16
+    container_name: mars-explorer-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: mars
+      POSTGRES_PASSWORD: explorer
+      POSTGRES_DB: mars_explorer
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mars -d mars_explorer"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mars-network
+
+  # Rust backend - Lumen simulation engine
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mars-explorer-backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgresql://mars:explorer@db:5432/mars_explorer
+      RUST_LOG: info
+      HOST: 0.0.0.0
+      PORT: 8080
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - mars-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Next.js frontend - Mission Control Dashboard
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mars-explorer-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_WS_URL: ws://localhost:8080
+      NODE_ENV: production
+    depends_on:
+      - backend
+    networks:
+      - mars-network
+
+networks:
+  mars-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
