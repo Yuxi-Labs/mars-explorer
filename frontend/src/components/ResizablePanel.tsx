@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { XMarkIcon, ChevronUpIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronUpIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 
 interface PanelProps {
   title: string;
@@ -13,62 +13,58 @@ interface PanelProps {
   resizable?: boolean;
 }
 
-export default function ResizablePanel({ 
-  title, 
-  children, 
+export default function ResizablePanel({
+  title,
+  children,
   defaultHeight = 300,
   minHeight = 100,
   maxHeight = 800,
   collapsible = true,
-  resizable = true
+  resizable = true,
 }: PanelProps) {
   const [height, setHeight] = useState(defaultHeight);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
   const startY = useRef(0);
   const startHeight = useRef(0);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const handleMouseDown = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
     if (!resizable) return;
     setIsResizing(true);
-    startY.current = e.clientY;
+    startY.current = event.clientY;
     startHeight.current = height;
-    e.preventDefault();
-  };
+    event.preventDefault();
+  }, [height, resizable]);
 
-  const handleMouseMove = (e: MouseEvent) => {
-    if (!isResizing) return;
-    const delta = startY.current - e.clientY;
-    const newHeight = Math.min(Math.max(startHeight.current + delta, minHeight), maxHeight);
-    setHeight(newHeight);
-  };
+  const handleMouseMove = useCallback((event: MouseEvent) => {
+    const delta = startY.current - event.clientY;
+    const nextHeight = Math.min(Math.max(startHeight.current + delta, minHeight), maxHeight);
+    setHeight(nextHeight);
+  }, [maxHeight, minHeight]);
 
-  const handleMouseUp = () => {
+  const handleMouseUp = useCallback(() => {
     setIsResizing(false);
-  };
+  }, []);
 
-  // Add global mouse listeners when resizing
-  if (typeof window !== 'undefined') {
-    if (isResizing) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-    } else {
+  useEffect(() => {
+    if (!isResizing) return;
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
-    }
-  }
+    };
+  }, [handleMouseMove, handleMouseUp, isResizing]);
 
   return (
-    <div 
-      ref={panelRef}
+    <div
       className="flex flex-col bg-bg-secondary border border-border rounded overflow-hidden"
       style={{ height: isCollapsed ? 'auto' : `${height}px` }}
     >
       {/* Panel Header with resize handle */}
       {resizable && !isCollapsed && (
         <div
-          className="h-1 bg-border hover:bg-mars cursor-ns-resize transition-colors"
+          className="h-1 cursor-ns-resize bg-border transition-colors hover:bg-mars"
           onMouseDown={handleMouseDown}
         />
       )}
@@ -79,8 +75,9 @@ export default function ResizablePanel({
         <div className="flex items-center gap-1">
           {collapsible && (
             <button
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className="p-1 hover:bg-bg-tertiary rounded transition-colors"
+              type="button"
+              onClick={() => setIsCollapsed((prev) => !prev)}
+              className="rounded p-1 transition-colors hover:bg-bg-tertiary"
             >
               {isCollapsed ? (
                 <ChevronDownIcon className="w-3.5 h-3.5 text-gray-400" />

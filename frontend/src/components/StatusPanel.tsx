@@ -1,76 +1,140 @@
 'use client';
 
-import { 
-  BoltIcon, 
-  SignalIcon, 
+import { useMemo, useState } from 'react';
+import type { ComponentType, SVGProps } from 'react';
+import {
+  BoltIcon,
+  SignalIcon,
   MapPinIcon,
   CpuChipIcon,
   SunIcon,
-  WifiIcon
+  WifiIcon,
 } from '@heroicons/react/24/outline';
-import { useState } from 'react';
+import type { RoverState } from '@/lib/api';
+
+type StatusLevel = 'nominal' | 'warning' | 'critical' | 'offline';
 
 interface StatusMetric {
   label: string;
   value: string;
   unit?: string;
-  status: 'nominal' | 'warning' | 'critical' | 'offline';
-  icon: any;
+  status: StatusLevel;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
   trend?: string;
   tooltip: string;
 }
 
-export default function StatusPanel() {
+interface StatusPanelProps {
+  roverState: RoverState | null;
+  connected: boolean;
+}
+
+export default function StatusPanel({ roverState, connected }: StatusPanelProps) {
   const [hoveredMetric, setHoveredMetric] = useState<string | null>(null);
 
-  const metrics: StatusMetric[] = [
+  const metrics = useMemo<StatusMetric[]>(() => {
+    if (!roverState) {
+      return [
+        {
+          label: 'Power',
+          value: '--',
+          unit: '%',
+          status: 'offline',
+          icon: BoltIcon,
+          tooltip: 'Waiting for telemetry...',
+        },
+        {
+          label: 'Signal',
+          value: 'Offline',
+          status: 'offline',
+          icon: SignalIcon,
+          tooltip: 'Connecting to rover...',
+        },
+        {
+          label: 'Position',
+          value: '--',
+          status: 'offline',
+          icon: MapPinIcon,
+          tooltip: 'Waiting for position data...',
+        },
+        {
+          label: 'Thermal',
+          value: '--',
+          status: 'offline',
+          icon: SunIcon,
+          tooltip: 'Waiting for thermal data...',
+        },
+        {
+          label: 'Systems',
+          value: 'Offline',
+          status: 'offline',
+          icon: CpuChipIcon,
+          tooltip: 'Connecting...',
+        },
+        {
+          label: 'Comms',
+          value: 'Offline',
+          status: 'offline',
+          icon: WifiIcon,
+          tooltip: 'Not connected',
+        },
+      ];
+    }
+
+    const powerLevel = roverState.power.battery_percent;
+    const powerStatus: StatusLevel = powerLevel > 40 ? 'nominal' : powerLevel > 20 ? 'warning' : 'critical';
+    const systemMode = roverState.mode;
+    const systemStatus: StatusLevel = ['Idle', 'Moving'].includes(systemMode) ? 'nominal' : systemMode === 'SafeMode' ? 'critical' : 'warning';
+
+    return [
     {
       label: 'Power',
-      value: '67',
+      value: roverState.power.battery_percent.toFixed(0),
       unit: '%',
-      status: 'nominal',
+      status: powerStatus,
       icon: BoltIcon,
-      trend: '+2%/hr',
-      tooltip: 'Battery: 67% | MMRTG Output: 110W | Consumption: 75W | Net: +35W'
+      trend: roverState.power.charging ? '+charging' : '-drain',
+      tooltip: `Battery: ${roverState.power.battery_percent.toFixed(1)}% | MMRTG: ${roverState.power.mmrtg_output}W | Consumption: ${roverState.power.consumption.toFixed(0)}W`
     },
     {
       label: 'Signal',
-      value: 'Strong',
-      status: 'nominal',
+      value: connected ? 'Strong' : 'Offline',
+      status: connected ? 'nominal' : 'offline',
       icon: SignalIcon,
-      tooltip: 'UHF Relay: Strong | Next Window: 14:32 UTC | Data Queue: 3.2 MB'
+      tooltip: connected ? 'Connection: Active | Telemetry: Streaming' : 'Connection: Lost'
     },
     {
       label: 'Position',
-      value: '18.4°N',
+      value: `${roverState.position.latitude.toFixed(1)}°N`,
       status: 'nominal',
       icon: MapPinIcon,
-      tooltip: 'Lat: 18.4451°N | Lon: 77.4509°E | Elevation: -2540m | Heading: 135°'
+      tooltip: `Lat: ${roverState.position.latitude.toFixed(4)}°N | Lon: ${roverState.position.longitude.toFixed(4)}°E | Elevation: ${roverState.position.elevation.toFixed(0)}m | Heading: ${roverState.position.heading.toFixed(0)}°`
     },
     {
       label: 'Thermal',
-      value: '-45°C',
+      value: `${roverState.thermal.external_temp.toFixed(0)}°C`,
       status: 'nominal',
       icon: SunIcon,
-      tooltip: 'External: -45°C | Internal: 15°C | Heaters: Active | Status: Nominal'
+      tooltip: `External: ${roverState.thermal.external_temp.toFixed(1)}°C | Internal: ${roverState.thermal.internal_temp.toFixed(1)}°C | Heaters: ${roverState.thermal.heating_active ? 'Active' : 'Standby'}`
     },
     {
       label: 'Systems',
-      value: 'Nominal',
-      status: 'nominal',
+      value: roverState.mode,
+      status: systemStatus,
       icon: CpuChipIcon,
-      tooltip: 'CPU: 23% | Memory: 45% | Storage: 62% | All Systems: Operational'
+      tooltip: `Mode: ${roverState.mode} | Uptime: ${Math.floor(roverState.uptime / 3600)}h ${Math.floor((roverState.uptime % 3600) / 60)}m`
     },
     {
       label: 'Comms',
-      value: 'Active',
-      status: 'nominal',
+      value: connected ? 'Active' : 'Offline',
+      status: connected ? 'nominal' : 'offline',
       icon: WifiIcon,
-      tooltip: 'Link: Active | Bitrate: 256 kbps | Latency: 12m 34s | Quality: Excellent'
+      tooltip: connected ? 'WebSocket: Connected | REST: Active' : 'Connection: Offline'
     },
-  ];
+    ];
+  }, [connected, roverState]);
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: StatusLevel) => {
     switch (status) {
       case 'nominal': return 'text-nominal';
       case 'warning': return 'text-warning';
@@ -80,7 +144,7 @@ export default function StatusPanel() {
     }
   };
 
-  const getIndicatorColor = (status: string) => {
+  const getIndicatorColor = (status: StatusLevel) => {
     switch (status) {
       case 'nominal': return 'bg-nominal';
       case 'warning': return 'bg-warning';

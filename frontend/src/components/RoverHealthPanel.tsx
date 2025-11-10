@@ -3,6 +3,42 @@
 import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline';
 import { useState } from 'react';
 
+interface PowerSystem {
+  battery_percent: number;
+  mmrtg_output: number;
+  consumption: number;
+  battery_temp: number;
+  charging: boolean;
+}
+
+interface ThermalSystem {
+  internal_temp: number;
+  external_temp: number;
+  radiator_temp: number;
+  heating_active: boolean;
+}
+
+interface RoverPosition {
+  latitude: number;
+  longitude: number;
+  elevation: number;
+  heading: number;
+}
+
+interface RoverState {
+  position: RoverPosition;
+  power: PowerSystem;
+  thermal: ThermalSystem;
+  mode: string;
+  uptime: number;
+  last_command: string | null;
+  timestamp: string;
+}
+
+interface RoverHealthPanelProps {
+  roverState: RoverState | null;
+}
+
 interface HealthMetric {
   name: string;
   value: string | number;
@@ -18,26 +54,95 @@ interface HealthSection {
   metrics: HealthMetric[];
 }
 
-export default function RoverHealthPanel() {
+export default function RoverHealthPanel({ roverState }: RoverHealthPanelProps) {
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['Power', 'Thermal']));
 
-  const sections: HealthSection[] = [
+  // Calculate metrics from real rover state
+  const sections: HealthSection[] = roverState ? [
     {
       title: 'Power',
       metrics: [
-        { name: 'Battery Level', value: 67, unit: '%', status: 'nominal', min: 0, max: 100, current: 67 },
-        { name: 'MMRTG Output', value: 110, unit: 'W', status: 'nominal', min: 0, max: 125, current: 110 },
-        { name: 'Power Consumption', value: 75, unit: 'W', status: 'nominal', min: 0, max: 125, current: 75 },
-        { name: 'Net Power', value: '+35', unit: 'W', status: 'nominal' },
+        { 
+          name: 'Battery Level', 
+          value: Math.round(roverState.power.battery_percent), 
+          unit: '%', 
+          status: roverState.power.battery_percent > 40 ? 'nominal' : roverState.power.battery_percent > 20 ? 'warning' : 'critical', 
+          min: 0, 
+          max: 100, 
+          current: roverState.power.battery_percent 
+        },
+        { 
+          name: 'MMRTG Output', 
+          value: Math.round(roverState.power.mmrtg_output), 
+          unit: 'W', 
+          status: 'nominal', 
+          min: 0, 
+          max: 125, 
+          current: roverState.power.mmrtg_output 
+        },
+        { 
+          name: 'Power Consumption', 
+          value: Math.round(roverState.power.consumption), 
+          unit: 'W', 
+          status: 'nominal', 
+          min: 0, 
+          max: 125, 
+          current: roverState.power.consumption 
+        },
+        { 
+          name: 'Net Power', 
+          value: `${roverState.power.mmrtg_output - roverState.power.consumption > 0 ? '+' : ''}${Math.round(roverState.power.mmrtg_output - roverState.power.consumption)}`, 
+          unit: 'W', 
+          status: roverState.power.mmrtg_output - roverState.power.consumption > 0 ? 'nominal' : 'warning' 
+        },
+        {
+          name: 'Battery Temp',
+          value: Math.round(roverState.power.battery_temp),
+          unit: '°C',
+          status: roverState.power.battery_temp > 35 ? 'warning' : roverState.power.battery_temp < -10 ? 'critical' : 'nominal',
+          min: -20,
+          max: 45,
+          current: roverState.power.battery_temp
+        },
+        {
+          name: 'Charging',
+          value: roverState.power.charging ? 'Active' : 'Idle',
+          status: 'nominal'
+        },
       ]
     },
     {
       title: 'Thermal',
       metrics: [
-        { name: 'External Temp', value: -45, unit: '°C', status: 'nominal' },
-        { name: 'Internal Temp', value: 15, unit: '°C', status: 'nominal', min: -20, max: 50, current: 15 },
-        { name: 'CPU Temp', value: 32, unit: '°C', status: 'nominal', min: 0, max: 85, current: 32 },
-        { name: 'Battery Temp', value: 18, unit: '°C', status: 'nominal', min: -20, max: 45, current: 18 },
+        { 
+          name: 'External Temp', 
+          value: Math.round(roverState.thermal.external_temp), 
+          unit: '°C', 
+          status: 'nominal' 
+        },
+        { 
+          name: 'Internal Temp', 
+          value: Math.round(roverState.thermal.internal_temp), 
+          unit: '°C', 
+          status: roverState.thermal.internal_temp > 30 ? 'warning' : roverState.thermal.internal_temp < -10 ? 'critical' : 'nominal', 
+          min: -20, 
+          max: 50, 
+          current: roverState.thermal.internal_temp 
+        },
+        {
+          name: 'Radiator Temp',
+          value: Math.round(roverState.thermal.radiator_temp),
+          unit: '°C',
+          status: 'nominal',
+          min: -50,
+          max: 30,
+          current: roverState.thermal.radiator_temp
+        },
+        { 
+          name: 'Heating', 
+          value: roverState.thermal.heating_active ? 'Active' : 'Idle',
+          status: 'nominal' 
+        },
       ]
     },
     {
@@ -60,7 +165,26 @@ export default function RoverHealthPanel() {
         { name: 'Data Queue', value: 3.2, unit: 'MB', status: 'nominal' },
       ]
     },
+  ] : [
+    {
+      title: 'Power',
+      metrics: [
+        { name: 'Battery Level', value: '--', unit: '%', status: 'warning' },
+        { name: 'MMRTG Output', value: '--', unit: 'W', status: 'warning' },
+        { name: 'Power Consumption', value: '--', unit: 'W', status: 'warning' },
+        { name: 'Net Power', value: '--', unit: 'W', status: 'warning' },
+      ]
+    },
+    {
+      title: 'Thermal',
+      metrics: [
+        { name: 'External Temp', value: '--', unit: '°C', status: 'warning' },
+        { name: 'Internal Temp', value: '--', unit: '°C', status: 'warning' },
+        { name: 'Heater Status', value: '--', status: 'warning' },
+      ]
+    },
   ];
+
 
   const toggleSection = (title: string) => {
     setExpandedSections((prev) => {

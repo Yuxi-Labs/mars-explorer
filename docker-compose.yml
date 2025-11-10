@@ -1,9 +1,9 @@
 version: '3.8'
 
 services:
-  # PostgreSQL with TimescaleDB for telemetry data
+  # PostgreSQL for telemetry and knowledge persistence
   db:
-    image: timescale/timescaledb:latest-pg16
+    image: postgres:16
     container_name: mars-explorer-db
     restart: unless-stopped
     ports:

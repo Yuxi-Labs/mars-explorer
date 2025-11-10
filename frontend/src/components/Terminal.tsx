@@ -1,9 +1,17 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
+
+type TerminalMessageLevel = 'error' | 'success' | 'warning' | 'info' | 'system';
+
+declare global {
+  interface Window {
+    missionControlTerminalWrite?: (text: string, level?: TerminalMessageLevel) => void;
+  }
+}
 
 interface TerminalProps {
   onCommand?: (command: string) => void;
@@ -13,12 +21,12 @@ export default function Terminal({ onCommand }: TerminalProps) {
   const terminalRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<XTerm | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
-  const [currentLine, setCurrentLine] = useState('');
 
   useEffect(() => {
-    if (!terminalRef.current || xtermRef.current) return;
+    if (!terminalRef.current || xtermRef.current) {
+      return;
+    }
 
-    // Initialize xterm
     const term = new XTerm({
       cursorBlink: true,
       cursorStyle: 'block',
@@ -56,7 +64,6 @@ export default function Terminal({ onCommand }: TerminalProps) {
     term.open(terminalRef.current);
     fitAddon.fit();
 
-    // Welcome message
     term.writeln('\x1b[1;36m╔════════════════════════════════════════════════════════╗\x1b[0m');
     term.writeln('\x1b[1;36m║         MARS EXPLORER - MISSION CONTROL TERMINAL      ║\x1b[0m');
     term.writeln('\x1b[1;36m╚════════════════════════════════════════════════════════╝\x1b[0m');
@@ -73,11 +80,9 @@ export default function Terminal({ onCommand }: TerminalProps) {
     const commandHistory: string[] = [];
     let historyIndex = -1;
 
-    // Handle user input
     term.onData((data) => {
       const code = data.charCodeAt(0);
 
-      // Enter key
       if (code === 13) {
         term.write('\r\n');
         if (line.trim()) {
@@ -87,27 +92,29 @@ export default function Terminal({ onCommand }: TerminalProps) {
           line = '';
         }
         term.write('\x1b[1;36mmission-control>\x1b[0m ');
+        return;
       }
-      // Backspace
-      else if (code === 127) {
+
+      if (code === 127) {
         if (line.length > 0) {
           line = line.slice(0, -1);
           term.write('\b \b');
         }
+        return;
       }
-      // Arrow up (command history)
-      else if (data === '\x1b[A') {
+
+      if (data === '\x1b[A') {
         if (commandHistory.length > 0 && historyIndex < commandHistory.length - 1) {
           historyIndex++;
-          // Clear current line
           term.write('\r\x1b[K');
           term.write('\x1b[1;36mmission-control>\x1b[0m ');
           line = commandHistory[historyIndex];
           term.write(line);
         }
+        return;
       }
-      // Arrow down (command history)
-      else if (data === '\x1b[B') {
+
+      if (data === '\x1b[B') {
         if (historyIndex > 0) {
           historyIndex--;
           term.write('\r\x1b[K');
@@ -120,61 +127,63 @@ export default function Terminal({ onCommand }: TerminalProps) {
           term.write('\x1b[1;36mmission-control>\x1b[0m ');
           line = '';
         }
+        return;
       }
-      // Ctrl+C
-      else if (code === 3) {
+
+      if (code === 3) {
         term.write('^C\r\n');
         line = '';
         term.write('\x1b[1;36mmission-control>\x1b[0m ');
+        return;
       }
-      // Ctrl+L (clear screen)
-      else if (code === 12) {
+
+      if (code === 12) {
         term.clear();
         term.write('\x1b[1;36mmission-control>\x1b[0m ');
+        return;
       }
-      // Regular character
-      else if (code >= 32 && code < 127) {
+
+      if (code >= 32 && code < 127) {
         line += data;
         term.write(data);
       }
     });
 
-    // Handle window resize
     const handleResize = () => {
       fitAddon.fit();
     };
+
     window.addEventListener('resize', handleResize);
 
     xtermRef.current = term;
     fitAddonRef.current = fitAddon;
 
+    const colorCodes: Record<TerminalMessageLevel, string> = {
+      error: '\x1b[1;31m',
+      success: '\x1b[1;32m',
+      warning: '\x1b[1;33m',
+      info: '\x1b[1;36m',
+      system: '\x1b[1;35m',
+    };
+
+    window.missionControlTerminalWrite = (text, level = 'info') => {
+      const colorCode = colorCodes[level] ?? '';
+      const reset = '\x1b[0m';
+      term.writeln(`${colorCode}${text}${reset}`);
+    };
+
     return () => {
       window.removeEventListener('resize', handleResize);
+      window.missionControlTerminalWrite = undefined;
+      xtermRef.current = null;
+      fitAddonRef.current = null;
       term.dispose();
     };
   }, [onCommand]);
 
-  // Public method to write to terminal
-  useEffect(() => {
-    if (xtermRef.current) {
-      (window as any).terminalWrite = (text: string, color?: string) => {
-        const colorCodes: Record<string, string> = {
-          error: '\x1b[1;31m',
-          success: '\x1b[1;32m',
-          warning: '\x1b[1;33m',
-          info: '\x1b[1;36m',
-          system: '\x1b[1;35m',
-        };
-        const colorCode = color ? colorCodes[color] || '' : '';
-        const reset = '\x1b[0m';
-        xtermRef.current?.writeln(`${colorCode}${text}${reset}`);
-      };
-    }
-  }, []);
-
   return (
-    <div className="w-full h-full bg-black border border-gray-700 rounded">
-      <div ref={terminalRef} className="w-full h-full p-2" />
+    <div className="h-full w-full rounded border border-gray-700 bg-black">
+      <div ref={terminalRef} className="h-full w-full p-2" />
     </div>
   );
 }

@@ -7,6 +7,8 @@
     "build": "npm run scss:build && next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "scss:build": "sass src/styles/custom.scss src/styles/custom.css --style compressed",
     "scss:watch": "sass src/styles/custom.scss src/styles/custom.css --watch --style compressed"
   },
@@ -14,9 +16,14 @@
     "@xterm/addon-fit": "^0.10.0",
     "@xterm/addon-web-links": "^0.11.0",
     "@xterm/xterm": "^5.5.0",
+    "clsx": "^2.1.0",
+    "date-fns": "^4.1.0",
+    "maplibre-gl": "^4.5.1",
     "next": "16.0.1",
     "react": "19.2.0",
     "react-dom": "19.2.0",
+    "recharts": "^2.12.7",
+    "swr": "^2.3.0",
     "xterm": "^5.3.0"
   },
   "devDependencies": {
@@ -25,11 +32,16 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@testing-library/jest-dom": "^6.4.1",
+    "@testing-library/react": "^16.0.1",
+    "@testing-library/user-event": "^14.5.2",
     "concurrently": "^9.2.1",
     "eslint": "^9",
     "eslint-config-next": "16.0.1",
+    "jsdom": "^24.0.0",
     "sass": "^1.93.3",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^2.1.4"
   }
 }

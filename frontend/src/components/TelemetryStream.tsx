@@ -1,53 +1,45 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-
 interface TelemetryMessage {
-  id: string;
+  type: 'telemetry' | 'event' | 'status';
   timestamp: string;
-  type: 'info' | 'warning' | 'critical' | 'system';
-  content: string;
+  message?: string;
+  event_type?: string;
+  severity?: string;
 }
 
-export default function TelemetryStream() {
-  const [messages, setMessages] = useState<TelemetryMessage[]>([
-    {
-      id: '1',
-      timestamp: new Date().toISOString(),
-      type: 'system',
-      content: 'Mission Control online. Awaiting commands...',
-    },
-    {
-      id: '2',
-      timestamp: new Date().toISOString(),
-      type: 'info',
-      content: 'Lumen MX-1: All systems nominal.',
-    },
-    {
-      id: '3',
-      timestamp: new Date().toISOString(),
-      type: 'info',
-      content: 'Lumen MX-1: Battery at 67%. MMRTG operating normally.',
-    },
-  ]);
+interface TelemetryStreamProps {
+  messages: TelemetryMessage[];
+}
+
+export default function TelemetryStream({ messages }: TelemetryStreamProps) {
 
   const formatTimestamp = (iso: string) => {
     const date = new Date(iso);
     return date.toLocaleTimeString('en-US', { hour12: false });
   };
 
-  const getMessageClass = (type: string) => {
-    switch (type) {
-      case 'info':
-        return 'telemetry__message--info';
-      case 'warning':
-        return 'telemetry__message--warning';
-      case 'critical':
-        return 'telemetry__message--critical';
-      default:
-        return '';
+  const getMessageClass = (type: string, severity?: string) => {
+    if (severity === 'critical' || severity === 'error') {
+      return 'telemetry__message--critical';
     }
+    if (severity === 'warning') {
+      return 'telemetry__message--warning';
+    }
+    if (type === 'event' || type === 'status') {
+      return 'telemetry__message--info';
+    }
+    return '';
   };
+
+  const formatMessage = (msg: TelemetryMessage) => {
+    if (msg.message) return msg.message;
+    if (msg.event_type) return `Event: ${msg.event_type}`;
+    return 'Telemetry update';
+  };
+
+  // Display last 20 messages
+  const displayMessages = messages.slice(-20);
 
   return (
     <div className="telemetry h-full">
@@ -61,12 +53,20 @@ export default function TelemetryStream() {
         </div>
       </div>
       <div className="space-y-1">
-        {messages.map((msg) => (
-          <div key={msg.id} className={`telemetry__message ${getMessageClass(msg.type)}`}>
-            <span className="telemetry__timestamp">{formatTimestamp(msg.timestamp)}</span>
-            <span className="telemetry__content">{msg.content}</span>
+        {displayMessages.length === 0 ? (
+          <div className="telemetry__message">
+            <span className="telemetry__content text-gray-500">
+              Awaiting telemetry data...
+            </span>
           </div>
-        ))}
+        ) : (
+          displayMessages.map((msg, idx) => (
+            <div key={`${msg.timestamp}-${idx}`} className={`telemetry__message ${getMessageClass(msg.type, msg.severity)}`}>
+              <span className="telemetry__timestamp">{formatTimestamp(msg.timestamp)}</span>
+              <span className="telemetry__content">{formatMessage(msg)}</span>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

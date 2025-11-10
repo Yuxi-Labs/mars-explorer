@@ -1,26 +1,18 @@
 'use client';
 
-import { useState } from 'react';
-import { 
-  ChartBarIcon, 
-  MapIcon, 
-  PhotoIcon, 
-  CommandLineIcon,
-  ClockIcon,
-  DocumentTextIcon
-} from '@heroicons/react/24/outline';
+import type { ComponentType, ReactNode, SVGProps } from 'react';
 
 interface Tab {
   id: string;
   label: string;
-  icon: typeof ChartBarIcon;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
 }
 
 interface TabPanelProps {
   tabs: Tab[];
   activeTab: string;
   onTabChange: (tabId: string) => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 export default function TabPanel({ tabs, activeTab, onTabChange, children }: TabPanelProps) {

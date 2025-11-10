@@ -1,5 +1,5 @@
 # Backend Dockerfile for Mars Explorer
-FROM rust:1.82-slim AS builder
+FROM rust:1.85-slim AS builder
 
 # Install build dependencies
 RUN apt-get update && apt-get install -y \
@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /app
 
 # Copy manifests
-COPY Cargo.toml Cargo.lock* ./
+COPY Cargo.toml Cargo.lock ./
 
 # Create a dummy main.rs to build dependencies first (cache optimization)
 RUN mkdir src && \
@@ -18,8 +18,9 @@ RUN mkdir src && \
     cargo build --release || true && \
     rm -rf src
 
-# Copy actual source code
+# Copy actual source code and migrations
 COPY src ./src
+COPY migrations ./migrations
 
 # Build the application
 RUN cargo build --release
